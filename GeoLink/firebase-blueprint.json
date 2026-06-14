@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Billing packages or products description",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "description": { "type": "string" },
+        "image": { "type": "string" },
+        "stock": { "type": "number" },
+        "originalStock": { "type": "number" },
+        "rating": { "type": "number" },
+        "vendorId": { "type": "string" },
+        "isFeatured": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "price",
+        "description",
+        "stock",
+        "originalStock",
+        "rating",
+        "vendorId"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Prepaid utility cards/bundles order details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "trackingNumber": { "type": "string" },
+        "date": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "paymentProvider": { "type": "string" },
+        "status": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "recipientPhone": { "type": "string" },
+        "locationLabel": { "type": "string" },
+        "mfaVerifiedAtCheckout": { "type": "boolean" },
+        "verificationPin": { "type": "string" },
+        "serialNumber": { "type": "string" },
+        "ecgTokenCode": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": [
+        "id",
+        "trackingNumber",
+        "date",
+        "totalAmount",
+        "paymentMethod",
+        "paymentProvider",
+        "status",
+        "recipientName",
+        "recipientPhone"
+      ]
+    },
+    "UserSession": {
+      "title": "UserSession",
+      "description": "Custom authenticated user profiles",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "mfaEnabled": { "type": "boolean" },
+        "mfaSecret": { "type": "string" },
+        "mfaVerified": { "type": "boolean" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "email",
+        "phone",
+        "mfaEnabled",
+        "mfaSecret",
+        "mfaVerified"
+      ]
+    }
+  },
+  "firestore": {
+    "products/{productId}": {
+      "schema": "Product",
+      "description": "Active billing bundles offered on the platform"
+    },
+    "orders/{orderId}": {
+      "schema": "Order",
+      "description": "Orders logged on successful checkout"
+    },
+    "users/{userId}": {
+      "schema": "UserSession",
+      "description": "Associated custom accounts preferences"
+    }
+  }
+}

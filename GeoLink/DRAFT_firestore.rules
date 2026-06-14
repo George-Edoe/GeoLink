@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable global helpers
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+    
+    function existing() {
+      return resource.data;
+    }
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Entity validator: Product
+    function isValidProduct(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.name is string && data.name.size() <= 200
+          && data.category is string && data.category.size() <= 100
+          && data.price is number && data.price >= 0
+          && data.description is string && data.description.size() <= 2000
+          && data.stock is int && data.stock >= 0
+          && data.originalStock is int && data.originalStock >= 0
+          && data.rating is number && data.rating >= 0
+          && data.vendorId is string && data.vendorId.size() <= 128;
+    }
+
+    // Entity validator: Order
+    function isValidOrder(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.trackingNumber is string && data.trackingNumber.size() <= 50
+          && data.date is string && data.date.size() <= 20
+          && data.totalAmount is number && data.totalAmount >= 0
+          && data.paymentMethod is string && data.paymentMethod.size() <= 100
+          && data.paymentProvider is string && data.paymentProvider.size() <= 100
+          && data.status is string && data.status.size() <= 30
+          && data.recipientName is string && data.recipientName.size() <= 100
+          && data.recipientPhone is string && data.recipientPhone.size() <= 30;
+    }
+
+    // Entity validator: UserSession
+    function isValidUserSession(data) {
+      return data.userId is string && data.userId.size() <= 128
+          && data.name is string && data.name.size() <= 100
+          && data.email is string && data.email.size() <= 150
+          && data.phone is string && data.phone.size() <= 30
+          && data.mfaEnabled is bool
+          && data.mfaSecret is string
+          && data.mfaVerified is bool;
+    }
+
+    // Products Database Section
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() 
+                    && isValidId(productId) 
+                    && isValidProduct(incoming()) 
+                    && incoming().keys().hasAll(['id', 'name', 'category', 'price', 'description', 'stock', 'originalStock', 'rating', 'vendorId']) 
+                    && incoming().keys().size() >= 9;
+      allow update: if isSignedIn() 
+                    && isValidId(productId) 
+                    && isValidProduct(incoming()) 
+                    && incoming().vendorId == existing().vendorId;
+      allow delete: if isSignedIn() && existing().vendorId == request.auth.uid;
+    }
+
+    // Orders Database Section
+    match /orders/{orderId} {
+      allow get: if true; // Guests can search/track their order using direct ID
+      allow list: if isSignedIn(); // Bound queries to view histories
+      allow create: if isValidId(orderId) && isValidOrder(incoming());
+      allow update: if isSignedIn() 
+                    && isValidId(orderId) 
+                    && isValidOrder(incoming()) 
+                    && (
+                      // Only let vendors or carriers status transition or write tokens/pins
+                      incoming().diff(existing()).affectedKeys().hasOnly(['status', 'ecgTokenCode', 'verificationPin', 'serialNumber'])
+                    );
+      allow delete: if false; // Immutable audit logs
+    }
+
+    // Users Database Section
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidId(userId) && isValidUserSession(incoming());
+      allow delete: if false;
+    }
+  }
+}

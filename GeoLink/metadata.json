@@ -1,0 +1,6 @@
+{
+  "name": "GeoLink",
+  "description": "GeoLink Ghana - A secure portal for purchasing mobile data bundles, WAEC exam result checkers, ECG electricity tokens, and paying utility bills in Ghana with integrated Paystack live payments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
